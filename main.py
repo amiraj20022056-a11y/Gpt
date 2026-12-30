@@ -28,6 +28,7 @@ import shutil
 import signal
 import sys
 import time
+import unicodedata
 from collections import deque
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -285,38 +286,16 @@ def kashida(text: str) -> str:
 
 
 FONT_LIST = [
-    ("کشیده (فارسی)", "kashida"),
-    ("Bold", "bold"),
-    ("Bold Italic", "bold_italic"),
-    ("Script", "bold_script"),
-    ("Fraktur", "bold_fraktur"),
-    ("Sans", "sans"),
-    ("Sans Bold", "sans_bold"),
-    ("Sans Italic", "sans_italic"),
-    ("Mono", "mono"),
-    ("Circled", "circled"),
-    ("Small Caps", "small_caps"),
-    ("Fullwidth", "fullwidth"),
+    ("فارسی استاندارد و خوانا (سبک تلگرام)", "telegram"),
 ]
 
 _PROTECT = re.compile(r"(https?://\S+|www\.\S+|@\w+|#\w+|`[^`]*`)")
 
 
 def apply_font(text: str, font_no: int) -> str:
-    if font_no < 1 or font_no > len(FONT_LIST):
-        return text
-    kind = FONT_LIST[font_no - 1][1]
-    parts = _PROTECT.split(text)
-    out = []
-    for i, part in enumerate(parts):
-        if i % 2 == 1:
-            out.append(part)
-        elif kind == "kashida":
-            out.append(kashida(part))
-        else:
-            m = LATIN_FONTS[kind]
-            out.append("".join(m.get(c, c) for c in part))
-    return "".join(out)
+    if font_no != 1:
+        return telegram_fa(text)
+    return telegram_fa(text)
 
 
 CLOCK_STYLES = [
@@ -897,7 +876,7 @@ class Account:
     # ---- outgoing text rewriting
     async def outgoing_text(self, event, text: str):
         f = self.s["features"]
-        new = text
+        new = telegram_fa(text)
         if f["spell"]:
             new = self.fix_spelling(new)
         if f["font"] and self.s["font"] > 0:
