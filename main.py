@@ -65,11 +65,27 @@ log = logging.getLogger("selfzenis")
 
 # ---------------------------------------------------------------- helpers
 
-_CHAR_FIX = str.maketrans({"\u064a": "\u06cc", "\u0643": "\u06a9"})
+_CHAR_FIX = str.maketrans({
+    "\u064a": "\u06cc", "\u0649": "\u06cc",
+    "\u0643": "\u06a9", "\u0640": "",
+    "\u0660": "0", "\u0661": "1", "\u0662": "2",
+    "\u0663": "3", "\u0664": "4", "\u0665": "5",
+    "\u0666": "6", "\u0667": "7", "\u0668": "8", "\u0669": "9",
+})
 
 
 def fix_chars(s: str) -> str:
-    return (s or "").translate(_CHAR_FIX)
+    """Normalize Arabic/Persian glyph variants without changing message meaning."""
+    return unicodedata.normalize("NFC", (s or "").translate(_CHAR_FIX))
+
+
+def telegram_fa(text: str) -> str:
+    """Readable Persian text normalization; actual font rendering remains client-side."""
+    text = fix_chars(text).replace("\r\n", "\n").replace("\r", "\n")
+    text = re.sub(r"[ \t]+([،؛؟.!,:])", r"\1", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
 
 
 def to_fa_digits(s: str) -> str:
@@ -135,6 +151,7 @@ def chunk_text(text: str, size: int = MSG_LIMIT) -> List[str]:
 
 
 def decorate(text: str) -> str:
+    text = telegram_fa(text)
     if "\n" in text:
         return text + "\n\n" + BRAND
     return text + " | " + BRAND
@@ -289,12 +306,11 @@ FONT_LIST = [
     ("فارسی استاندارد و خوانا (سبک تلگرام)", "telegram"),
 ]
 
+
 _PROTECT = re.compile(r"(https?://\S+|www\.\S+|@\w+|#\w+|`[^`]*`)")
 
 
 def apply_font(text: str, font_no: int) -> str:
-    if font_no != 1:
-        return telegram_fa(text)
     return telegram_fa(text)
 
 
